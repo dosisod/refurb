@@ -1,0 +1,4 @@
+test/data/err_193.py:5:5 [FURB193]: Replace `d["key"] if "key" in d else "default"` with `d.get("key", "default")`
+test/data/err_193.py:8:5 [FURB193]: Replace `d[key] if key in d else "default"` with `d.get(key, "default")`
+test/data/err_193.py:12:12 [FURB193]: Replace `m["x"] if "x" in m else 0` with `m.get("x", 0)`
+test/data/err_193.py:19:12 [FURB193]: Replace `m["y"] if "y" in m else -1` with `m.get("y", -1)`
