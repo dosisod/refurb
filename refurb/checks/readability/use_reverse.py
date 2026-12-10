@@ -79,6 +79,10 @@ def check(node: AssignmentStmt, errors: list[Error]) -> None:
         case _:
             return
 
+    # `x[a:b].reverse()` would reverse a temporary copy and leave `x` unchanged
+    if isinstance(assign_ref, IndexExpr) and isinstance(assign_ref.index, SliceExpr):
+        return
+
     if is_equivalent(assign_ref, reverse_expr) and is_same_type(get_mypy_type(reverse_expr), list):
         old = stringify(node)
         new = f"{stringify(assign_ref)}.reverse()"

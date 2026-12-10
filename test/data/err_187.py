@@ -49,3 +49,11 @@ def h():
 
 def i():
     l = list(reversed([1, 2, 3]))
+
+def j():
+    l = [1, 2, 3, 4]
+
+    # slicing creates a copy, so `l[1:].reverse()` would not modify `l`
+    l[1:] = reversed(l[1:])
+    l[1:] = list(reversed(l[1:]))
+    l[:2] = l[:2][::-1]
