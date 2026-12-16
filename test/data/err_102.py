@@ -36,3 +36,7 @@ _ = name.startswith("a") and not name.startswith("b")
 
 _ = name.startswith("a", "b") or name.startswith("b")  # type: ignore
 _ = name.startswith("a") or name.startswith()  # type: ignore
+
+prefixes = ("a", "b")
+_ = name.startswith(prefixes) or name.startswith("c")
+_ = not last_name.endswith(b"x") and not last_name.endswith((b"y", b"z"))

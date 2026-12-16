@@ -41,12 +41,14 @@ def are_startswith_or_endswith_calls(
     match lhs, rhs:
         case (
             CallExpr(callee=MemberExpr(expr=lhs, name=lhs_func), args=[first_arg]),
-            CallExpr(callee=MemberExpr(expr=rhs, name=rhs_func), args=[_]),
+            CallExpr(callee=MemberExpr(expr=rhs, name=rhs_func), args=[second_arg]),
         ) if (
             is_equivalent(lhs, rhs)
             and is_same_type(get_mypy_type(lhs), str, bytes)
             and lhs_func == rhs_func
             and lhs_func in {"startswith", "endswith"}
+            and not is_same_type(get_mypy_type(first_arg), tuple)
+            and not is_same_type(get_mypy_type(second_arg), tuple)
         ):
             return lhs_func, first_arg
 
