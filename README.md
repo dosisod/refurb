@@ -209,6 +209,22 @@ default `pyproject.toml` file. Note that it still must be in the same form as th
 
 Click [here](./docs/configs/README.md) to see some example config files.
 
+### Excluding paths from recursive scans
+
+To skip generated files or directories when scanning a directory, use
+`refurb src --exclude '(^|/)generated/'`. You can repeat `--exclude` and combine it
+with patterns in `pyproject.toml`.
+
+```toml
+[tool.refurb]
+exclude = ['(^|/)generated/', '(^|/)test_[^/]+\.py$']
+```
+
+Patterns are Python regular expressions matched by mypy against paths relative
+to the working directory, using forward slashes. Exclusions apply to recursive
+discovery. Refurb still checks a file given explicitly, and mypy may follow
+imports from included files.
+
 ### Ignore Checks Per File/Folder
 
 If you have a large codebase you might want to ignore errors for certain files or folders,

@@ -346,3 +346,38 @@ def test_is_ignored_via_amend(ignore_set: set[ErrorClassifier], expected: bool) 
     settings = Settings(ignore=ignore_set)
     error = Error123(line=1, column=1, msg="Error msg.", filename="test/error.py")
     assert is_ignored_via_amend(error, settings) is expected
+
+
+def test_exclude_paths_during_discovery(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    src = Path("src")
+    (src / "generated").mkdir(parents=True)
+    source = 'from pathlib import Path\nvalue = str(Path("name.txt"))[:4] + ".pdf"\n'
+    for path in ("app.py", "generated/model.py", "skip_cache.py", "types.pyi"):
+        (src / path).write_text(source, encoding="utf-8")
+
+    def checked_paths(args: list[str]) -> set[str]:
+        errors = run_refurb(load_settings(args))
+        assert all(isinstance(error, Error) for error in errors), errors
+        return {
+            Path(error.filename).as_posix()
+            for error in errors
+            if isinstance(error, Error) and error.filename
+        }
+
+    assert checked_paths(["src"]) == {
+        "src/app.py",
+        "src/generated/model.py",
+        "src/skip_cache.py",
+    }
+
+    Path("pyproject.toml").write_text(
+        '[tool.refurb]\nexclude = ["(^|/)generated/"]\n',
+        encoding="utf-8",
+    )
+    assert checked_paths(["src"]) == {"src/app.py", "src/skip_cache.py"}
+    assert checked_paths(["src", "--exclude", r"(^|/)skip_[^/]+\.py$"]) == {"src/app.py"}
+    assert checked_paths(["src/generated/model.py"]) == {"src/generated/model.py"}
