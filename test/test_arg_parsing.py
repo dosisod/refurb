@@ -682,3 +682,25 @@ def test_no_color_env_var_disables_color() -> None:
         settings = Settings()
 
         assert not settings.color
+
+
+@pytest.mark.parametrize(
+    ("exclude", "message"),
+    [
+        ('"generated/"', '"exclude" must be a list'),
+        ("[42]", '"exclude" entries must be strings'),
+        ('["[invalid"]', "invalid exclude pattern"),
+    ],
+)
+def test_invalid_exclude_pattern_has_a_config_error(exclude: str, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        parse_config_file(f"[tool.refurb]\nexclude = {exclude}\n")
+
+
+def test_invalid_cli_exclude_pattern_has_an_arg_error() -> None:
+    with pytest.raises(ValueError, match="invalid exclude pattern"):
+        parse_args(["--exclude", "[invalid"])
+
+
+def test_cli_exclude_patterns_can_repeat() -> None:
+    assert parse_args(["--exclude", "one", "--exclude", "two"]).exclude == ["one", "two"]

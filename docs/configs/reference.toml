@@ -27,6 +27,9 @@ python_version = "3.10"
 format = "github"  # or "text"
 sort_by = "filename"  # or "error"
 
+# Skip generated paths during recursive discovery (Python regular expressions)
+exclude = ['(^|/)generated/']
+
 # Add custom path to look for potential Refurb plugins
 load = ["custom_module"]
 

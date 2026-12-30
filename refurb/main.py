@@ -29,7 +29,7 @@ def usage() -> None:
 usage: refurb [--ignore err] [--load path] [--debug] [--quiet] [--enable err]
               [--disable err] [--enable-all] [--disable-all]
               [--config-file path] [--python-version version] [--verbose | -v]
-              [--format format] [--sort sort] [--timing-stats file]
+              [--format format] [--sort sort] [--timing-stats file] [--exclude regex]
               SRC [SRCS...] [-- MYPY_ARGS]
        refurb [--help | -h]
        refurb [--version]
@@ -41,6 +41,7 @@ Command Line Options:
 --help, -h            This help menu.
 --version             Print version information.
 --ignore err          Ignore an error. Can be repeated.
+--exclude regex       Skip paths matching a regular expression during discovery. Can be repeated.
 --load module         Add a module to the list of paths to be searched when looking for checks. Can be repeated.
 --debug               Print the AST representation of all files that where checked.
 --quiet               Suppress default "--explain" suggestion when an error occurs.
@@ -146,6 +147,7 @@ def run_refurb(settings: Settings) -> Sequence[Error | str]:
             "--explicit-package-bases",
             "--namespace-packages",
             "--allow-redefinition",
+            *(f"--exclude={pattern}" for pattern in settings.exclude),
         ]
 
         files, opt = process_options(args, stdout=stdout, stderr=stderr)

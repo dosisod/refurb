@@ -45,6 +45,7 @@ class Settings:
     verbose: bool = False
     timing_stats: Path | None = None
     color: bool = True
+    exclude: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if self.enable_all and self.disable_all:
@@ -91,6 +92,7 @@ class Settings:
             verbose=old.verbose or new.verbose,
             timing_stats=old.timing_stats or new.timing_stats,
             color=old.color and new.color,
+            exclude=old.exclude + new.exclude,
         )
 
     def get_python_version(self) -> tuple[int, int]:
@@ -124,6 +126,15 @@ def parse_python_version(version: str) -> tuple[int, int]:
         return tuple(int(num) for num in nums)[:2]  # type: ignore
 
     raise ValueError("refurb: version must be in form `x.y`")
+
+
+def validate_exclude(pattern: str) -> str:
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ValueError(f"refurb: invalid exclude pattern {pattern!r}: {exc}") from exc
+
+    return pattern
 
 
 def validate_format(format: str) -> Literal["github", "text"]:
@@ -204,6 +215,11 @@ def parse_config_file(contents: str) -> Settings:
 
     ignore = pop_list(config, "ignore")
     settings.ignore = {parse_error_classifier(str(x)) for x in ignore}
+
+    for pattern in pop_list(config, "exclude"):
+        if not isinstance(pattern, str):
+            raise ValueError('refurb: "exclude" entries must be strings')
+        settings.exclude.append(validate_exclude(pattern))
 
     mypy_args = pop_list(config, "mypy_args")
     settings.mypy_args = [str(x) for x in mypy_args]
@@ -299,6 +315,9 @@ def parse_command_line_args(args: list[str]) -> Settings:
 
         elif arg == "--load":
             settings.load.append(get_next_arg(arg, iargs))
+
+        elif arg == "--exclude":
+            settings.exclude.append(validate_exclude(get_next_arg(arg, iargs)))
 
         elif arg == "--config-file":
             settings.config_file = get_next_arg(arg, iargs)
