@@ -177,18 +177,31 @@ pop_bool = pop_type(bool)
 pop_str = pop_type(str, "string")
 
 
+def parse_ruff_ignores(ruff: object) -> Iterator[ErrorCode]:
+    if not isinstance(ruff, dict) or not isinstance(lint := ruff.get("lint"), dict):
+        return
+
+    for key in ("ignore", "extend-ignore"):
+        codes = lint.get(key)
+        if not isinstance(codes, list):
+            continue
+
+        for code in codes:
+            if isinstance(code, str) and re.fullmatch(r"FURB[0-9]{3}", code):
+                yield parse_error_id(code)
+
+
 def parse_config_file(contents: str) -> Settings:
     tool = tomllib.loads(contents).get("tool")
 
     if not tool:
         return Settings()
 
+    settings = Settings(ignore=set(parse_ruff_ignores(tool.get("ruff"))))
     config = tool.get("refurb")
 
     if not config:
-        return Settings()
-
-    settings = Settings()
+        return settings
 
     settings.load = pop_list(config, "load")
     settings.quiet = pop_bool(config, "quiet")
@@ -203,7 +216,7 @@ def parse_config_file(contents: str) -> Settings:
     settings.enable -= settings.disable
 
     ignore = pop_list(config, "ignore")
-    settings.ignore = {parse_error_classifier(str(x)) for x in ignore}
+    settings.ignore.update(parse_error_classifier(str(x)) for x in ignore)
 
     mypy_args = pop_list(config, "mypy_args")
     settings.mypy_args = [str(x) for x in mypy_args]
