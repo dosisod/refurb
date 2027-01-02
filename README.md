@@ -251,6 +251,35 @@ to your `.pre-commit-config.yaml` file:
 Replacing `REVISION` with a version or SHA of your choosing (or leave it blank to
 let `pre-commit` find the most recent one for you).
 
+## Caching in GitHub Actions
+
+Refurb uses Mypy's incremental cache (`.mypy_cache` by default). You can preserve this
+directory between CI runs with [actions/cache](https://github.com/actions/cache).
+For example, after checking out your repository, add these steps to your workflow:
+
+```yaml
+- uses: actions/setup-python@v7
+  id: python
+  with:
+    python-version: "3.13"
+- run: pip install -r requirements.txt
+- uses: actions/cache@v6
+  with:
+    path: .mypy_cache
+    key: refurb-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements.txt', 'pyproject.toml') }}-${{ github.sha }}
+    restore-keys: |
+      refurb-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements.txt', 'pyproject.toml') }}-
+- run: refurb src/
+```
+
+This example assumes Refurb is included in your project's pinned requirements. Adjust
+the installation step, source directory, and hashed dependency files to match your
+project. If you override Mypy's cache directory, change the cached path as well.
+
+The key separates caches by platform, Python version, and dependencies. Including the
+commit SHA lets successful runs save updated caches, while the restore prefix lets later
+commits reuse them. Always run Refurb, even on a cache hit, so changed files are checked.
+
 ## Plugins
 
 Installing plugins for Refurb is very easy:
