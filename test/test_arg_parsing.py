@@ -143,6 +143,42 @@ color = false
     )
 
 
+def test_ruff_ignores_without_refurb_config() -> None:
+    contents = """\
+[tool.ruff.lint]
+ignore = ["FURB101", "E501", "RUF100", "FURB", "FURB1", "FURB1234"]
+extend-ignore = ["FURB102", "FURB101"]
+select = ["FURB103"]
+per-file-ignores = {"tests/*" = ["FURB104"]}
+"""
+
+    assert parse_config_file(contents) == Settings(ignore={ErrorCode(101), ErrorCode(102)})
+
+
+def test_ruff_ignores_merge_with_refurb_and_cli() -> None:
+    contents = """\
+[tool.ruff]
+lint.ignore = ["FURB101", "FURB102"]
+
+[tool.refurb]
+ignore = [102, 103]
+"""
+
+    merged = Settings.merge(parse_config_file(contents), parse_args(["--ignore", "104"]))
+
+    assert merged.ignore == {ErrorCode(101), ErrorCode(102), ErrorCode(103), ErrorCode(104)}
+
+
+def test_malformed_ruff_ignores_do_not_break_refurb() -> None:
+    contents = """\
+[tool.ruff.lint]
+ignore = "FURB101"
+extend-ignore = [102, "103", "FURB104"]
+"""
+
+    assert parse_config_file(contents) == Settings(ignore={ErrorCode(104)})
+
+
 def test_merge_command_line_args_and_config_file() -> None:
     contents = """\
 [tool.refurb]
